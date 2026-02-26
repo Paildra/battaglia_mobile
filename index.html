@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BLOODY SEAS MOBILE</title>
+    <style>
+        :root {
+            --blood-red: #8a0303;
+            --ocean-dark: #120303;
+            --wood-brown: #3d1f05;
+            --gold: #d4af37;
+        }
+
+        body {
+            background: var(--ocean-dark);
+            color: var(--gold);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            background: linear-gradient(180deg, #1a0505 0%, #4a0000 50%, #1a0505 100%);
+            background-size: 400% 400%;
+            animation: bloodWaves 10s ease infinite;
+        }
+
+        @keyframes bloodWaves {
+            0% { background-position: 50% 0%; }
+            50% { background-position: 50% 100%; }
+            100% { background-position: 50% 0%; }
+        }
+
+        /* Effetti Violenti */
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-4px, 0, 0); }
+            30%, 70% { transform: translate3d(-8px, 0, 0); }
+            40%, 60% { transform: translate3d(8px, 0, 0); }
+        }
+
+        .blood-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 20%, rgba(138, 3, 3, 0.8) 100%);
+            pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 2000;
+        }
+
+        h1 { font-size: 1.5rem; color: var(--blood-red); text-shadow: 2px 2px #000; margin: 10px 0; }
+
+        /* UI Configurazione Mobile */
+        #setup-ui {
+            padding: 20px;
+            margin: 10px;
+            background: rgba(0,0,0,0.9);
+            border: 3px solid var(--blood-red);
+        }
+
+        .input-group { margin: 15px 0; }
+        input { 
+            width: 80%; padding: 12px; font-size: 1.2rem; 
+            background: #222; color: #fff; border: 1px solid var(--gold);
+            text-align: center;
+        }
+
+        /* Container Griglie */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 50px;
+        }
+
+        .board-container { width: 95%; max-width: 380px; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 1px;
+            background: #333;
+            border: 2px solid var(--wood-brown);
+        }
+
+        .cell {
+            aspect-ratio: 1 / 1;
+            background: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .cell.ship { background: #444; border: 1px solid #666; }
+        .cell.hit { background: var(--blood-red) !important; animation: hitPulse 0.4s; }
+        .cell.hit::after { content: '☠️'; }
+        .cell.miss { background: #1a2a3a; opacity: 0.6; }
+        .cell.miss::after { content: '•'; color: white; }
+
+        @keyframes hitPulse {
+            0% { transform: scale(0.5); background: #ff0000; }
+            100% { transform: scale(1); }
+        }
+
+        #status-text { 
+            font-size: 1rem; 
+            padding: 10px; 
+            background: rgba(138, 3, 3, 0.2);
+            min-height: 20px;
+        }
+
+        /* Overlay Fine Partita */
+        #game-over-ui {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 3000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button {
+            background: var(--blood-red);
+            color: white;
+            padding: 15px 30px;
+            border: 2px solid var(--gold);
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            width: 80%;
+        }
+
+        h2 { color: var(--gold); font-size: 1.2rem; margin-bottom: 5px; }
+    </style>
+</head>
+<body id="body">
+
+    <div id="blood-overlay" class="blood-overlay"></div>
+
+    <h1>☠️ BLOODY SEAS 1700 ☠️</h1>
+    <div id="status-text">Prepara la flotta, Capitano.</div>
+
+    <div id="setup-ui">
+        <div class="input-group">
+            <label>LUNGHEZZA NAVI</label><br>
+            <input type="number" id="shipSize" value="3" min="1" max="5">
+        </div>
+        <div class="input-group">
+            <label>NUMERO NAVI</label><br>
+            <input type="number" id="shipCount" value="4" min="1" max="8">
+        </div>
+        <button onclick="startGame()">INIZIA IL MASSACRO</button>
+    </div>
+
+    <div class="game-container" id="game-area" style="display:none;">
+        <div class="board-container">
+            <h2>IL TUO GALEONE (DIFESA)</h2>
+            <div id="player-grid" class="grid"></div>
+        </div>
+        
+        <div class="board-container">
+            <h2>ACQUE NEMICHE (ATTACCO)</h2>
+            <div id="cpu-grid" class="grid"></div>
+        </div>
+    </div>
+
+    <div id="game-over-ui">
+        <h1 id="end-message" style="font-size: 2rem;"></h1>
+        <p style="color: #666;">Il mare non dimentica...</p>
+        <button onclick="resetToMenu()">RICOMINCIA</button>
+    </div>
+
+    <script>
+        let shipSize, shipCount;
+        let playerBoard, cpuBoard;
+        let gameActive = false;
+
+        function createBoard() {
+            return Array(10).fill(null).map(() => Array(10).fill(0));
+        }
+
+        function startGame() {
+            shipSize = parseInt(document.getElementById('shipSize').value);
+            shipCount = parseInt(document.getElementById('shipCount').value);
+            
+            playerBoard = createBoard();
+            cpuBoard = createBoard();
+            
+            placeShips(playerBoard);
+            placeShips(cpuBoard);
+            
+            renderGrids();
+            
+            document.getElementById('setup-ui').style.display = 'none';
+            document.getElementById('game-area').style.display = 'flex';
+            document.getElementById('status-text').innerText = "TOCCA LA GRIGLIA NEMICA!";
+            gameActive = true;
+            window.scrollTo(0, 0);
+        }
+
+        function placeShips(board) {
+            for (let i = 0; i < shipCount; i++) {
+                let placed = false;
+                let failSafe = 0;
+                while (!placed && failSafe < 100) {
+                    let horizontal = Math.random() > 0.5;
+                    let r = Math.floor(Math.random() * 10);
+                    let c = Math.floor(Math.random() * 10);
+                    
+                    if (horizontal && c + shipSize <= 10) {
+                        if (checkSpace(board, r, c, shipSize, true)) {
+                            for(let j=0; j<shipSize; j++) board[r][c+j] = 1;
+                            placed = true;
+                        }
+                    } else if (!horizontal && r + shipSize <= 10) {
+                        if (checkSpace(board, r, c, shipSize, false)) {
+                            for(let j=0; j<shipSize; j++) board[r+j][c] = 1;
+                            placed = true;
+                        }
+                    }
+                    failSafe++;
+                }
+            }
+        }
+
+        function checkSpace(board, r, c, size, horiz) {
+            for(let i=0; i<size; i++) {
+                if (horiz && board[r][c+i] === 1) return false;
+                if (!horiz && board[r+i][c] === 1) return false;
+            }
+            return true;
+        }
+
+        function renderGrids() {
+            const pGrid = document.getElementById('player-grid');
+            const cGrid = document.getElementById('cpu-grid');
+            pGrid.innerHTML = ''; cGrid.innerHTML = '';
+
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const pCell = document.createElement('div');
+                    pCell.className = 'cell' + (playerBoard[r][c] === 1 ? ' ship' : '');
+                    pCell.id = `p-${r}-${c}`;
+                    pGrid.appendChild(pCell);
+
+                    const cCell = document.createElement('div');
+                    cCell.className = 'cell';
+                    cCell.id = `c-${r}-${c}`;
+                    cCell.onclick = () => playerShoot(r, c);
+                    cGrid.appendChild(cCell);
+                }
+            }
+        }
+
+        function playerShoot(r, c) {
+            if (!gameActive || cpuBoard[r][c] > 1) return;
+
+            const cell = document.getElementById(`c-${r}-${c}`);
+            if (cpuBoard[r][c] === 1) {
+                cpuBoard[r][c] = 2;
+                cell.classList.add('hit');
+                if (checkWin()) return;
+            } else {
+                cpuBoard[r][c] = 3;
+                cell.classList.add('miss');
+            }
+
+            gameActive = false;
+            document.getElementById('status-text').innerText = "IL NEMICO CARICA I CANNONI...";
+            setTimeout(cpuShoot, 800);
+        }
+
+        function cpuShoot() {
+            let r, c;
+            do {
+                r = Math.floor(Math.random() * 10);
+                c = Math.floor(Math.random() * 10);
+            } while (playerBoard[r][c] > 1);
+
+            const cell = document.getElementById(`p-${r}-${c}`);
+            if (playerBoard[r][c] === 1) {
+                playerBoard[r][c] = 2;
+                cell.classList.add('hit');
+                triggerBlood();
+            } else {
+                playerBoard[r][c] = 3;
+                cell.classList.add('miss');
+            }
+            
+            if (!checkWin()) {
+                gameActive = true;
+                document.getElementById('status-text').innerText = "Tocca a te! AFFONDALI!";
+            }
+        }
+
+        function triggerBlood() {
+            document.getElementById('body').classList.add('shake');
+            document.getElementById('blood-overlay').style.opacity = '1';
+            if (navigator.vibrate) navigator.vibrate(200); // Vibrazione per telefoni
+            
+            setTimeout(() => {
+                document.getElementById('body').classList.remove('shake');
+                document.getElementById('blood-overlay').style.opacity = '0';
+            }, 400);
+        }
+
+        function checkWin() {
+            const cpuLeft = cpuBoard.flat().filter(x => x === 1).length;
+            const playerLeft = playerBoard.flat().filter(x => x === 1).length;
+
+            if (cpuLeft === 0) {
+                showEnd("VITTORIA!");
+                return true;
+            } else if (playerLeft === 0) {
+                showEnd("SEI MORTO.");
+                return true;
+            }
+            return false;
+        }
+
+        function showEnd(text) {
+            gameActive = false;
+            document.getElementById('end-message').innerText = text;
+            document.getElementById('game-over-ui').style.display = 'flex';
+        }
+
+        function resetToMenu() {
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('game-over-ui').style.display = 'none';
+            document.getElementById('setup-ui').style.display = 'block';
+            document.getElementById('status-text').innerText = "Prepara la flotta, Capitano.";
+        }
+    </script>
+</body>
+</html>
